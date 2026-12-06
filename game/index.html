@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRUE SKY — Light-Lag Space Exploration</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <!-- Diegetic Retro-Astronautic HUD -->
+  <div id="hud" class="hud">
+    <!-- Top Left: Vessel Resources & Kardashev Progress -->
+    <section id="telemetry-panel" class="panel telemetry-panel">
+      <div class="brand-row">
+        <span class="brand-title">TRUE SKY</span>
+        <span id="mode-badge" class="mode-badge">ORBITAL FLIGHT</span>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-label"><span>ANTIMATTER FUEL</span><span id="fuel-val">84 / 100</span></div>
+        <div class="bar-track"><div id="fuel-bar" class="bar-fill fuel-fill" style="width:84%"></div></div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-label"><span>HULL &amp; RADIATION SHIELD</span><span id="hull-val">92 / 100</span></div>
+        <div class="bar-track"><div id="hull-bar" class="bar-fill hull-fill" style="width:92%"></div></div>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-cell">
+          <div class="meta-k">KARDASHEV</div>
+          <div id="kardashev-val" class="meta-v accent-gold">0.73</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-k">CYCLES LEFT</div>
+          <div id="cycles-val" class="meta-v">18</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-k">VALIDATED</div>
+          <div id="validated-val" class="meta-v accent-teal">0 / 10</div>
+        </div>
+      </div>
+
+      <div id="upgrades-strip" class="upgrades-strip"></div>
+    </section>
+
+    <!-- Top Center: Earth Telescope Archive vs Live Present Truth -->
+    <section id="epoch-banner" class="panel epoch-banner">
+      <div class="epoch-row">
+        <span class="epoch-tag archive-tag">EARTH ARCHIVE</span>
+        <span id="archive-readout" class="epoch-text">Betelgeuse-IX · Red Supergiant (640 yr lag)</span>
+      </div>
+      <div class="epoch-divider">➔</div>
+      <div class="epoch-row">
+        <span class="epoch-tag truth-tag">LIVE PRESENT</span>
+        <span id="truth-readout" class="epoch-text truth-text">UNVERIFIED — PULSE SCANNER [SPACE]</span>
+      </div>
+    </section>
+
+    <!-- Right Panel: Truth Validation & Field Discovery Log -->
+    <aside id="log-panel" class="panel log-panel">
+      <div class="panel-header">
+        <span>TRUTH VALIDATION LOG</span>
+        <span id="system-coords" class="coords-tag">640 LY · DRIFT HIGH</span>
+      </div>
+      <div id="discovery-log" class="discovery-log"></div>
+    </aside>
+
+    <!-- Center Reticle & Contextual Prompt -->
+    <div id="reticle" class="reticle">
+      <div class="reticle-ring"></div>
+      <div id="target-hint" class="target-hint"></div>
+    </div>
+
+    <!-- Bottom Controls & Action Bar -->
+    <footer id="action-bar" class="panel action-bar">
+      <button id="btn-scan" class="act-btn primary-btn"><kbd>SPACE</kbd> CHRONO-SCAN</button>
+      <button id="btn-land" class="act-btn"><kbd>L</kbd> LAND / LAUNCH</button>
+      <button id="btn-harvest" class="act-btn"><kbd>E</kbd> HARVEST</button>
+      <button id="btn-map" class="act-btn"><kbd>M</kbd> LIGHT-CONE MAP</button>
+      <div class="controls-hint">WASD Fly/Drive · Shift Boost · Drag/Mouse Look</div>
+    </footer>
+  </div>
+
+  <!-- Epoch Validation / Discovery Dossier Card -->
+  <div id="validation-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="modal-kicker">EPOCH DISCREPANCY CONFIRMED</div>
+      <h2 id="modal-title" class="modal-title">Betelgeuse-IX</h2>
+      <div class="compare-grid">
+        <div class="compare-box expected-box">
+          <div class="compare-label">EARTH TELESCOPE ARCHIVE</div>
+          <div id="modal-expected" class="compare-val">Stable Red Supergiant (640 yr old light)</div>
+        </div>
+        <div class="compare-box actual-box">
+          <div class="compare-label">CONFIRMED LIVE PRESENT</div>
+          <div id="modal-actual" class="compare-val">Magnetar Pulsar &amp; Shattered Ring Nebula</div>
+        </div>
+      </div>
+      <p id="modal-story" class="modal-story"></p>
+      <div id="modal-rewards" class="modal-rewards"></div>
+      <button id="btn-modal-close" class="act-btn primary-btn modal-close">LOG TO EARTH ARCHIVE [ENTER]</button>
+    </div>
+  </div>
+
+  <!-- Star Map Overlay Info (shown only in map mode) -->
+  <div id="map-panel" class="panel map-panel hidden">
+    <div class="panel-header">
+      <span>GALACTIC LIGHT-CONE CHART</span>
+      <span class="coords-tag">CLICK A STAR TO WARP</span>
+    </div>
+    <p class="map-desc">Older telescope light means greater cosmic drift: higher hazard, higher Kardashev yield. Dashed amber ring = your current warp fuel range.</p>
+    <div id="map-list" class="map-list"></div>
+  </div>
+
+  <!-- Opening Title Overlay -->
+  <div id="title-overlay" class="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">EARTH FTL SURVEY VESSEL · HELIOS-IV</div>
+      <h1 class="title-main">TRUE SKY</h1>
+      <p class="title-sub">
+        Earth's star maps are built from ancient light—centuries to millennia out of date.
+        Outrun the light-cone, fly through living 3D star systems, land on alien worlds,
+        and re-map the <strong>true present</strong> to lift humanity up the Kardashev scale.
+      </p>
+      <div class="title-pills">
+        <span>3D Space Flight</span>
+        <span>Landable Alien Surfaces</span>
+        <span>Light-Lag Reality Drift</span>
+        <span>Fuel &amp; Route Survival</span>
+      </div>
+      <button id="btn-start" class="start-btn">LAUNCH EXPEDITION</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
