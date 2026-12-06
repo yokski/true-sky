@@ -160,10 +160,10 @@ export function buildSurveyShip() {
     plumeGroup.add(inner);
 
     const flare = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.9 })
+      new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.65 })
     );
-    flare.scale.set(2.8, 2.8, 1);
-    flare.position.z = 0.2;
+    flare.scale.set(1.65, 1.65, 1);
+    flare.position.z = 0.25;
     plumeGroup.add(flare);
 
     ship.add(plumeGroup);

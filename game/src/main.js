@@ -271,6 +271,62 @@ window.addEventListener('pointermove', (e) => {
   }
 });
 
+function updateProjectedMarkers() {
+  const markers = [];
+  world.camera.updateMatrixWorld();
+
+  if (state.mode === 'space') {
+    const starPos = world.projectToScreen(new THREE.Vector3(0, 12, 0));
+    markers.push({
+      pos: starPos,
+      label: `ARCHIVE GHOST // Δ ${state.currentSystem.earthArchive.ageYears.toLocaleString()} YR`,
+      sub: state.validatedSystems.has(state.currentSystem.id)
+        ? `VERIFIED: ${state.currentSystem.truePresent.label}`
+        : `EXPECTED: ${state.currentSystem.earthArchive.label}`,
+      tone: 'amber',
+    });
+
+    for (const pm of world.planetMeshes) {
+      const p = pm.userData.planet;
+      const top = pm.position.clone().add(new THREE.Vector3(0, p.radius + 2.5, 0));
+      const d = Math.round(world.ship.position.distanceTo(pm.position));
+      markers.push({
+        pos: world.projectToScreen(top),
+        label: `${p.name.toUpperCase()} // ${d}0M`,
+        sub: p.actualLabel.toUpperCase(),
+        tone: '',
+      });
+    }
+  } else if (state.mode === 'surface') {
+    for (const node of world.surfaceNodes) {
+      if (node.userData.harvested) continue;
+      if (node.userData.kind === 'monolith' || node.position.z > -25) {
+        const lift = node.userData.kind === 'monolith' ? 14 : 4.5;
+        const pos = world.projectToScreen(node.position.clone().add(new THREE.Vector3(0, lift, 0)));
+        markers.push({
+          pos,
+          label: node.userData.label.toUpperCase(),
+          sub: node.userData.kind === 'monolith' ? 'RELIC SPIRE // DECODE [E]' : '+28 ANTIMATTER FUEL // [E]',
+          tone: node.userData.kind === 'monolith' ? 'amber' : '',
+        });
+      }
+    }
+  } else if (state.mode === 'map') {
+    for (const sys of catalog) {
+      const pos = world.projectToScreen(new THREE.Vector3(sys.mapPos[0], sys.mapPos[1] + 3.2, sys.mapPos[2]));
+      const verified = state.validatedSystems.has(sys.id);
+      markers.push({
+        pos,
+        label: `${sys.name.toUpperCase()} // ${sys.earthArchive.ageYears.toLocaleString()} YR`,
+        sub: verified ? 'VERIFIED TRUTH' : `DRIFT ${sys.driftLevel} · -${sys.fuelCost} FUEL`,
+        tone: verified ? '' : 'amber',
+      });
+    }
+  }
+
+  hud.renderWorldMarkers(markers);
+}
+
 // Deterministic screenshot staging (?shot=cover|surface|validation|starchart)
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -304,25 +360,27 @@ function setupDeterministicShot(shot) {
     world.scanWave.material.opacity = 0.78;
     if (world.archiveGhost) world.archiveGhost.material.opacity = 0.22;
 
-    world.camera.position.set(24.5, 10.6, 47.5);
-    world.camera.lookAt(11, 2.2, 4);
+    world.camera.position.set(27, 12.2, 54);
+    world.camera.lookAt(14, 2.0, 6);
 
     state.log = [
       {
         title: 'BETELGEUSE-IX VERIFIED',
         delta: '+0.16 K',
-        detail: '640 yr lag ➔ Magnetar Pulsar',
+        detail: '640 yr lag » Magnetar Pulsar',
         kind: 'drift',
       },
       {
         title: 'CINDER-IV LOCKED',
         delta: 'LANDABLE',
-        detail: 'Press [L] to deploy rover',
+        detail: 'Obsidian Ring World · [L] Land',
         kind: '',
       },
     ];
     hud.renderLog(state.log);
-    hud.renderState(state, catalog, 'CINDER-IV  ·  PRESS [L] TO LAND');
+    hud.renderState(state, catalog, 'CINDER-IV // PRESS [L] TO DEPLOY ROVER');
+    world.render();
+    updateProjectedMarkers();
   } else if (shot === 'surface') {
     state.fuel = 74;
     state.hull = 92;
@@ -367,21 +425,27 @@ function setupDeterministicShot(shot) {
       },
     ];
     hud.renderLog(state.log);
-    hud.renderState(state, catalog, 'DEUTERIUM CRYSTAL SPIRE — PRESS [E] TO HARVEST');
+    hud.renderState(state, catalog, 'MONOLITH SPIRE // PRESS [E] TO DECODE');
+    world.render();
+    updateProjectedMarkers();
   } else if (shot === 'validation') {
     setupDeterministicShot('cover');
     const sys = catalog[0];
     hud.showValidationModal({
-      kicker: 'EPOCH DISCREPANCY CONFIRMED · 640 YR LIGHT-LAG',
-      title: sys.name,
+      kicker: 'EPOCH DISCREPANCY CONFIRMED // 640 YR LIGHT-LAG',
+      title: sys.name.toUpperCase(),
       expected: 'Stable Red Supergiant (640 yr old Earth light)',
       actual: 'Magnetar Pulsar & Shattered Ring Nebula',
       story: sys.truePresent.story,
       rewards: [
         { text: '+0.16 KARDASHEV (TYPE 1.07)', tech: false },
         { text: '640 YR ARCHIVE OVERWRITTEN', tech: false },
-        { text: 'UNLOCKED: Magnetar Shielding', tech: true },
       ],
+      refitChoices: [
+        TECH_UPGRADES.rad_shield,
+        TECH_UPGRADES.cryo_extractor,
+      ],
+      onSelectRefit: (id) => state.upgrades.add(id),
     });
   } else if (shot === 'starchart') {
     state.fuel = 78;
@@ -413,6 +477,8 @@ function setupDeterministicShot(shot) {
       },
     ];
     hud.renderLog(state.log);
+    world.render();
+    updateProjectedMarkers();
   }
 }
 
@@ -437,7 +503,8 @@ function animate(now) {
     return;
   }
 
-  // Ambient cosmic rotation
+  // Ambient cosmic rotation & GLSL pulsar plasma pulse
+  if (world.pulsarMat) world.pulsarMat.uniforms.uTime.value = now * 0.001;
   if (world.pulsarJets) world.pulsarJets.rotation.y += dt * 1.4;
   if (world.archiveGhost) world.archiveGhost.rotation.y -= dt * 0.25;
   for (const pm of world.planetMeshes) {
@@ -473,6 +540,7 @@ function animate(now) {
 
     scanner.update(dt, world, state.mode);
     hud.renderState(state, catalog, hint);
+    updateProjectedMarkers();
   } else {
     // Gentle orbital camera preview behind Title Overlay
     const t = now * 0.00022;

@@ -16,129 +16,141 @@
 <body>
   <canvas id="viewport"></canvas>
 
-  <!-- Diegetic Retro-Astronautic HUD -->
+  <!-- Live 3D World-Space Projected Telemetry Brackets -->
+  <div id="world-markers" class="world-markers"></div>
+
+  <!-- Tactical Expedition Telemetry HUD -->
   <div id="hud" class="hud">
-    <!-- Top Left: Vessel Resources & Kardashev Progress -->
-    <section id="telemetry-panel" class="panel telemetry-panel">
+    <!-- Top-Center Hairline Compass & Light-Lag Epoch Strip -->
+    <header id="epoch-banner" class="epoch-banner">
+      <div class="compass-ticks"><span>W</span><span>·</span><span>·</span><span>NW</span><span>·</span><span>·</span><span class="tick-center">N 004°</span><span>·</span><span>·</span><span>NE</span><span>·</span><span>·</span><span>E</span></div>
+      <div class="epoch-strip">
+        <span class="epoch-tag archive-tag">ARCHIVE</span>
+        <span id="archive-readout" class="epoch-text">BETELGEUSE-IX // RED SUPERGIANT (640 YR LAG)</span>
+        <span class="epoch-divider">»</span>
+        <span class="epoch-tag truth-tag">PRESENT</span>
+        <span id="truth-readout" class="epoch-text truth-text">UNVERIFIED — SCAN [SPACE]</span>
+      </div>
+    </header>
+
+    <!-- Bottom-Left Tactical Vessel Telemetry (Segmented Gauges) -->
+    <section id="telemetry-panel" class="telemetry-panel">
+      <div class="corner tl"></div><div class="corner br"></div>
       <div class="brand-row">
-        <span class="brand-title">TRUE SKY</span>
-        <span id="mode-badge" class="mode-badge">ORBITAL FLIGHT</span>
+        <span class="brand-title">TRUE SKY // HELIOS-IV</span>
+        <span id="mode-badge" class="mode-badge">ORBITAL</span>
       </div>
 
       <div class="stat-row">
-        <div class="stat-label"><span>ANTIMATTER FUEL</span><span id="fuel-val">84 / 100</span></div>
-        <div class="bar-track"><div id="fuel-bar" class="bar-fill fuel-fill" style="width:84%"></div></div>
+        <div class="stat-label"><span>FUEL // ANTIMATTER</span><span id="fuel-val" class="mono-num">82%</span></div>
+        <div class="seg-track"><div id="fuel-bar" class="seg-fill fuel-fill" style="width:82%"></div></div>
       </div>
 
       <div class="stat-row">
-        <div class="stat-label"><span>HULL &amp; RADIATION SHIELD</span><span id="hull-val">92 / 100</span></div>
-        <div class="bar-track"><div id="hull-bar" class="bar-fill hull-fill" style="width:92%"></div></div>
+        <div class="stat-label"><span>SHIELD // RAD-HULL</span><span id="hull-val" class="mono-num">94%</span></div>
+        <div class="seg-track"><div id="hull-bar" class="seg-fill hull-fill" style="width:94%"></div></div>
       </div>
 
       <div class="meta-grid">
         <div class="meta-cell">
           <div class="meta-k">KARDASHEV</div>
-          <div id="kardashev-val" class="meta-v accent-gold">0.73</div>
+          <div id="kardashev-val" class="meta-v accent-amber">0.73</div>
         </div>
         <div class="meta-cell">
-          <div class="meta-k">CYCLES LEFT</div>
-          <div id="cycles-val" class="meta-v">18</div>
+          <div class="meta-k">CYCLES</div>
+          <div id="cycles-val" class="meta-v">20</div>
         </div>
         <div class="meta-cell">
-          <div class="meta-k">VALIDATED</div>
-          <div id="validated-val" class="meta-v accent-teal">0 / 10</div>
+          <div class="meta-k">CHARTED</div>
+          <div id="validated-val" class="meta-v accent-ice">0/6</div>
         </div>
       </div>
 
       <div id="upgrades-strip" class="upgrades-strip"></div>
     </section>
 
-    <!-- Top Center: Earth Telescope Archive vs Live Present Truth -->
-    <section id="epoch-banner" class="panel epoch-banner">
-      <div class="epoch-row">
-        <span class="epoch-tag archive-tag">EARTH ARCHIVE</span>
-        <span id="archive-readout" class="epoch-text">Betelgeuse-IX · Red Supergiant (640 yr lag)</span>
-      </div>
-      <div class="epoch-divider">➔</div>
-      <div class="epoch-row">
-        <span class="epoch-tag truth-tag">LIVE PRESENT</span>
-        <span id="truth-readout" class="epoch-text truth-text">UNVERIFIED — PULSE SCANNER [SPACE]</span>
-      </div>
-    </section>
-
-    <!-- Right Panel: Truth Validation & Field Discovery Log -->
-    <aside id="log-panel" class="panel log-panel">
+    <!-- Top-Right Minimal Floating Expedition Log -->
+    <aside id="log-panel" class="log-panel">
       <div class="panel-header">
-        <span>TRUTH VALIDATION LOG</span>
+        <span>FIELD LOG</span>
         <span id="system-coords" class="coords-tag">640 LY · DRIFT HIGH</span>
       </div>
       <div id="discovery-log" class="discovery-log"></div>
     </aside>
 
-    <!-- Center Reticle & Contextual Prompt -->
+    <!-- Center Tactical Reticle -->
     <div id="reticle" class="reticle">
-      <div class="reticle-ring"></div>
+      <div class="reticle-frame">
+        <span class="rc rc-tl"></span><span class="rc rc-tr"></span>
+        <span class="rc rc-bl"></span><span class="rc rc-br"></span>
+        <span class="reticle-dot"></span>
+      </div>
       <div id="target-hint" class="target-hint"></div>
     </div>
 
-    <!-- Bottom Controls & Action Bar -->
-    <footer id="action-bar" class="panel action-bar">
-      <button id="btn-scan" class="act-btn primary-btn"><kbd>SPACE</kbd> CHRONO-SCAN</button>
-      <button id="btn-land" class="act-btn"><kbd>L</kbd> LAND / LAUNCH</button>
+    <!-- Bottom-Center Minimal Tactical Keybinds -->
+    <footer id="action-bar" class="action-bar">
+      <button id="btn-scan" class="act-btn primary-btn"><kbd>SPACE</kbd> SCAN</button>
+      <button id="btn-land" class="act-btn"><kbd>L</kbd> LAND / ORBIT</button>
       <button id="btn-harvest" class="act-btn"><kbd>E</kbd> HARVEST</button>
       <button id="btn-map" class="act-btn"><kbd>M</kbd> LIGHT-CONE MAP</button>
-      <div class="controls-hint">WASD Fly/Drive · Shift Boost · Drag/Mouse Look</div>
     </footer>
   </div>
 
-  <!-- Epoch Validation / Discovery Dossier Card -->
+  <!-- Epoch Validation & Tactical Refit Choice Modal -->
   <div id="validation-modal" class="modal hidden">
     <div class="modal-card">
-      <div class="modal-kicker" id="modal-kicker">EPOCH DISCREPANCY CONFIRMED</div>
-      <h2 id="modal-title" class="modal-title">Betelgeuse-IX</h2>
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="modal-kicker" id="modal-kicker">EPOCH DISCREPANCY CONFIRMED // 640 YR LAG</div>
+      <h2 id="modal-title" class="modal-title">BETELGEUSE-IX</h2>
       <div class="compare-grid">
         <div class="compare-box expected-box">
           <div class="compare-label">EARTH TELESCOPE ARCHIVE</div>
-          <div id="modal-expected" class="compare-val">Stable Red Supergiant (640 yr old light)</div>
+          <div id="modal-expected" class="compare-val"></div>
         </div>
         <div class="compare-box actual-box">
           <div class="compare-label">CONFIRMED LIVE PRESENT</div>
-          <div id="modal-actual" class="compare-val">Magnetar Pulsar &amp; Shattered Ring Nebula</div>
+          <div id="modal-actual" class="compare-val"></div>
         </div>
       </div>
       <p id="modal-story" class="modal-story"></p>
       <div id="modal-rewards" class="modal-rewards"></div>
-      <button id="btn-modal-close" class="act-btn primary-btn modal-close">LOG TO EARTH ARCHIVE [ENTER]</button>
+      <div id="refit-row" class="refit-row hidden">
+        <div class="refit-label">SELECT VESSEL REFIT (CHANGES NEXT ROUTE):</div>
+        <div id="refit-options" class="refit-options"></div>
+      </div>
+      <button id="btn-modal-close" class="act-btn primary-btn modal-close">COMMIT TO EARTH ARCHIVE [ENTER]</button>
     </div>
   </div>
 
-  <!-- Star Map Overlay Info (shown only in map mode) -->
-  <div id="map-panel" class="panel map-panel hidden">
+  <!-- Star Map Tactical Route Sidebar -->
+  <div id="map-panel" class="map-panel hidden">
     <div class="panel-header">
-      <span>GALACTIC LIGHT-CONE CHART</span>
-      <span class="coords-tag">CLICK A STAR TO WARP</span>
+      <span>LIGHT-CONE ROUTES</span>
+      <span class="coords-tag">CLICK TO WARP</span>
     </div>
-    <p class="map-desc">Older telescope light means greater cosmic drift: higher hazard, higher Kardashev yield. Dashed amber ring = your current warp fuel range.</p>
+    <p class="map-desc">Distant light = older Earth data, higher drift hazard &amp; bigger Kardashev yield.</p>
     <div id="map-list" class="map-list"></div>
   </div>
 
   <!-- Opening Title Overlay -->
   <div id="title-overlay" class="title-overlay">
     <div class="title-card">
-      <div class="title-kicker">EARTH FTL SURVEY VESSEL · HELIOS-IV</div>
+      <div class="corner tl"></div><div class="corner br"></div>
+      <div class="title-kicker">EARTH FTL SURVEY VESSEL // HELIOS-IV</div>
       <h1 class="title-main">TRUE SKY</h1>
       <p class="title-sub">
-        Earth's star maps are built from ancient light—centuries to millennia out of date.
+        Earth's star charts are built from ancient light—centuries to millennia out of date.
         Outrun the light-cone, fly through living 3D star systems, land on alien worlds,
-        and re-map the <strong>true present</strong> to lift humanity up the Kardashev scale.
+        and re-map the <strong>live present</strong> to lift humanity up the Kardashev scale.
       </p>
       <div class="title-pills">
-        <span>3D Space Flight</span>
-        <span>Landable Alien Surfaces</span>
-        <span>Light-Lag Reality Drift</span>
-        <span>Fuel &amp; Route Survival</span>
+        <span>3D SPACE FLIGHT</span>
+        <span>LANDABLE SURFACES</span>
+        <span>LIGHT-LAG DRIFT</span>
+        <span>REFIT &amp; SURVIVAL</span>
       </div>
-      <button id="btn-start" class="start-btn">LAUNCH EXPEDITION</button>
+      <button id="btn-start" class="start-btn">INITIATE LAUNCH</button>
     </div>
   </div>
 

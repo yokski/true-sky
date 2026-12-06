@@ -91,9 +91,18 @@ export class FlightPhysics {
       p.scale.set(0.85 + this.thrustLevel * 0.2, 0.85 + this.thrustLevel * 0.2, this.thrustLevel * flicker);
     });
 
+    // Dynamic FOV boost kick + micro camera shake juice
+    const targetFov = boosting && thrusting ? 68 : thrusting ? 63 : 60;
+    world.camera.fov += (targetFov - world.camera.fov) * Math.min(1, dt * 6);
+    world.camera.updateProjectionMatrix();
+
     // Chase camera with dynamic drift offset
     const camOffset = new THREE.Vector3(0, 4.4, 13.5).applyEuler(new THREE.Euler(this.pitch * 0.6, this.yaw, 0, 'YXZ'));
     const desiredCam = ship.position.clone().add(camOffset);
+    if (boosting && thrusting) {
+      desiredCam.x += (Math.random() - 0.5) * 0.14;
+      desiredCam.y += (Math.random() - 0.5) * 0.14;
+    }
     world.camera.position.lerp(desiredCam, Math.min(1, dt * 6.5));
     const lookTarget = ship.position.clone().addScaledVector(forward, 14);
     world.camera.lookAt(lookTarget);

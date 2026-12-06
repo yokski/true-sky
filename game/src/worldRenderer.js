@@ -57,6 +57,43 @@ function createNebulaSkybox(primaryHex, secondaryHex) {
   );
 }
 
+function createPulsarShaderMaterial(coreColorHex, edgeColorHex) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uCore: { value: new THREE.Color(coreColorHex) },
+      uEdge: { value: new THREE.Color(edgeColorHex) },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying vec3 vViewDir;
+      void main() {
+        vPos = position;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uCore;
+      uniform vec3 uEdge;
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying vec3 vViewDir;
+      void main() {
+        float n = sin(vPos.x * 1.4 + uTime * 2.2) * cos(vPos.y * 1.6 - uTime * 1.7) * sin(vPos.z * 1.5 + uTime);
+        float rim = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 1.8);
+        vec3 col = mix(uCore, uEdge, clamp(rim * 1.15 + n * 0.25 + 0.2, 0.0, 1.0));
+        col += vec3(0.45, 0.85, 1.0) * pow(rim, 3.0);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+}
+
 function createFresnelAtmosphere(radius, colorHex) {
   return new THREE.Mesh(
     new THREE.SphereGeometry(radius * 1.12, 32, 24),
@@ -321,25 +358,25 @@ export class WorldRenderer {
       this.spaceGroup.add(sprite);
     });
 
-    // Central Star / Pulsar / Singularity
+    // Central Star / Pulsar / Singularity (with custom GLSL turbulent plasma shader!)
     const starGroup = new THREE.Group();
+    this.pulsarMat = null;
     if (system.truePresent.actualType === 'pulsar') {
-      const core = new THREE.Mesh(
-        new THREE.SphereGeometry(7.2, 28, 24),
-        new THREE.MeshBasicMaterial({ color: 0xe6ffff })
-      );
+      this.pulsarMat = createPulsarShaderMaterial(0xe8ffff, system.truePresent.starColor);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(7.6, 36, 28), this.pulsarMat);
       starGroup.add(core);
+      starGroup.add(createFresnelAtmosphere(7.6, 0x7be8ff));
 
       const glow = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: createGlowSpriteTexture(system.truePresent.starColor),
           blending: THREE.AdditiveBlending,
           transparent: true,
-          opacity: 0.95,
+          opacity: 0.78,
           depthWrite: false,
         })
       );
-      glow.scale.set(48, 48, 1);
+      glow.scale.set(42, 42, 1);
       starGroup.add(glow);
 
       // Relativistic pulsar jets
@@ -676,37 +713,62 @@ export class WorldRenderer {
       g.position.set(x, y, z);
 
       if (kind === 'monolith') {
-        const obelisk = new THREE.Mesh(
-          new THREE.BoxGeometry(2.8, 12.5, 2.2),
-          new THREE.MeshStandardMaterial({ color: 0x1a2238, metalness: 0.85, roughness: 0.22 })
+        // Sculpted 3-tier Ancient Telemetry Spire with twin rotating golden gyro-rings
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.2, 4.2, 1.8, 6),
+          new THREE.MeshStandardMaterial({ color: 0x162238, metalness: 0.8, roughness: 0.3 })
         );
-        obelisk.position.y = 6.2;
+        base.position.y = 0.9;
+        g.add(base);
+
+        const obelisk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.95, 2.2, 13.5, 6),
+          new THREE.MeshStandardMaterial({ color: 0x111b30, metalness: 0.88, roughness: 0.18 })
+        );
+        obelisk.position.y = 7.4;
         g.add(obelisk);
 
-        const halo = new THREE.Mesh(
-          new THREE.TorusGeometry(3.2, 0.16, 10, 32),
-          new THREE.MeshBasicMaterial({ color: 0xf6b94c })
+        const glyphCore = new THREE.Mesh(
+          new THREE.OctahedronGeometry(1.5, 0),
+          new THREE.MeshBasicMaterial({ color: 0x7be8ff })
         );
-        halo.position.y = 9.2;
-        g.add(halo);
+        glyphCore.position.y = 11.4;
+        g.add(glyphCore);
+
+        const haloA = new THREE.Mesh(
+          new THREE.TorusGeometry(3.5, 0.14, 10, 40),
+          new THREE.MeshBasicMaterial({ color: 0xf7b32b })
+        );
+        haloA.position.y = 11.4;
+        g.add(haloA);
+
+        const haloB = new THREE.Mesh(
+          new THREE.TorusGeometry(2.6, 0.1, 8, 32),
+          new THREE.MeshBasicMaterial({ color: 0x7be8ff })
+        );
+        haloB.position.y = 11.4;
+        haloB.rotation.x = Math.PI / 3;
+        haloB.rotation.y = 0.6;
+        g.add(haloB);
 
         const beam = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.18, 0.7, 36, 12, 1, true),
+          new THREE.CylinderGeometry(0.14, 0.6, 42, 12, 1, true),
           new THREE.MeshBasicMaterial({
-            color: 0x5effec,
+            color: 0x7be8ff,
             transparent: true,
-            opacity: 0.32,
+            opacity: 0.34,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
           })
         );
-        beam.position.y = 22;
+        beam.position.y = 26;
         g.add(beam);
       } else {
-        for (let k = 0; k < 4; k++) {
-          const shard = new THREE.Mesh(new THREE.ConeGeometry(0.75, 3.6 + k * 0.7, 6), crystalMat);
-          shard.position.set((k - 1.5) * 0.65, 1.6, (k % 2 - 0.5) * 0.6);
-          shard.rotation.z = (k - 1.5) * 0.24;
+        for (let k = 0; k < 5; k++) {
+          const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), crystalMat);
+          shard.scale.set(0.65, 2.4 + (k % 3) * 0.9, 0.65);
+          shard.position.set((k - 2) * 0.65, 1.4 + (k % 2) * 0.4, ((k % 3) - 1) * 0.55);
+          shard.rotation.z = (k - 2) * 0.22;
           g.add(shard);
         }
       }
@@ -718,6 +780,41 @@ export class WorldRenderer {
       g.userData = { kind, label, harvested: false };
       this.surfaceGroup.add(g);
       this.surfaceNodes.push(g);
+    });
+
+    // Alien Bioluminescent Flora & Rocky Crags (No Man's Sky surface richness!)
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x1a3b48, roughness: 0.75 });
+    const capMat = new THREE.MeshStandardMaterial({
+      color: 0x45ffd8,
+      emissive: 0x159a8c,
+      emissiveIntensity: 0.65,
+      roughness: 0.3,
+    });
+    const boulderMat = new THREE.MeshStandardMaterial({ color: 0x223846, roughness: 0.9 });
+    const floraSpots = [
+      [-18, -12], [-22, -26], [-9, -28], [13, -15], [20, -28],
+      [28, -18], [-28, -16], [10, -42], [-15, -46], [26, -38],
+    ];
+    floraSpots.forEach(([x, z], i) => {
+      const y = this.sampleTerrainHeight(x, z);
+      const plant = new THREE.Group();
+      plant.position.set(x, y, z);
+      const h = 2.4 + (i % 3) * 1.1;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, h, 7), stemMat);
+      stem.position.y = h * 0.5;
+      stem.rotation.z = ((i % 3) - 1) * 0.14;
+      plant.add(stem);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(1.15 + (i % 2) * 0.45, 0.7, 9), capMat);
+      cap.position.y = h + 0.15;
+      plant.add(cap);
+      this.surfaceGroup.add(plant);
+
+      // Nearby basalt boulder
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0 + (i % 3) * 0.45, 0), boulderMat);
+      rock.scale.set(1.3, 0.75, 1.1);
+      rock.position.set(x + 2.8, y + 0.3, z + 1.8);
+      this.surfaceGroup.add(rock);
     });
 
     // Parked Survey Ship on the Landing Pad
@@ -882,6 +979,15 @@ export class WorldRenderer {
       this.driftPoints.shift();
     }
     this.driftLine.geometry.setFromPoints(this.driftPoints);
+  }
+
+  projectToScreen(worldVec) {
+    const v = worldVec.clone().project(this.camera);
+    if (v.z > 1) return null;
+    return {
+      x: (v.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-v.y * 0.5 + 0.5) * window.innerHeight,
+    };
   }
 
   render() {

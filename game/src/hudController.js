@@ -32,7 +32,26 @@ export class HudController {
       mapList: document.getElementById('map-list'),
       titleOverlay: document.getElementById('title-overlay'),
       reticle: document.getElementById('reticle'),
+      worldMarkers: document.getElementById('world-markers'),
+      refitRow: document.getElementById('refit-row'),
+      refitOptions: document.getElementById('refit-options'),
     };
+  }
+
+  renderWorldMarkers(markers) {
+    if (!this.el.worldMarkers) return;
+    this.el.worldMarkers.innerHTML = '';
+    for (const m of markers) {
+      if (!m.pos || m.pos.x < 40 || m.pos.x > window.innerWidth - 40 || m.pos.y < 60 || m.pos.y > window.innerHeight - 60) {
+        continue;
+      }
+      const el = document.createElement('div');
+      el.className = `w-marker ${m.tone || ''}`;
+      el.style.left = `${Math.round(m.pos.x)}px`;
+      el.style.top = `${Math.round(m.pos.y)}px`;
+      el.innerHTML = `<div class="w-tag">${m.label}<span class="w-sub">${m.sub || ''}</span></div><div class="w-stem"></div><div class="w-dot"></div>`;
+      this.el.worldMarkers.appendChild(el);
+    }
   }
 
   hideTitle() {
@@ -49,14 +68,14 @@ export class HudController {
 
     const fuel = Math.round(state.fuel);
     const hull = Math.round(state.hull);
-    this.el.fuelVal.textContent = `${fuel} / 100`;
+    this.el.fuelVal.textContent = `${fuel}%`;
     this.el.fuelBar.style.width = `${fuel}%`;
-    this.el.hullVal.textContent = `${hull} / 100`;
+    this.el.hullVal.textContent = `${hull}%`;
     this.el.hullBar.style.width = `${hull}%`;
 
     this.el.kardashevVal.textContent = state.kardashev.toFixed(2);
     this.el.cyclesVal.textContent = String(state.cycles);
-    this.el.validatedVal.textContent = `${state.validatedSystems.size} / ${catalog.length}`;
+    this.el.validatedVal.textContent = `${state.validatedSystems.size}/${catalog.length}`;
 
     // Tech upgrades strip
     this.el.upgradesStrip.innerHTML = '';
@@ -100,7 +119,7 @@ export class HudController {
     }
   }
 
-  showValidationModal({ kicker, title, expected, actual, story, rewards }) {
+  showValidationModal({ kicker, title, expected, actual, story, rewards, refitChoices, onSelectRefit }) {
     this.el.modalKicker.textContent = kicker || 'EPOCH DISCREPANCY CONFIRMED';
     this.el.modalTitle.textContent = title;
     this.el.modalExpected.textContent = expected;
@@ -114,6 +133,25 @@ export class HudController {
       span.textContent = r.text;
       this.el.modalRewards.appendChild(span);
     }
+
+    if (Array.isArray(refitChoices) && refitChoices.length > 0 && this.el.refitRow) {
+      this.el.refitRow.classList.remove('hidden');
+      this.el.refitOptions.innerHTML = '';
+      refitChoices.forEach((choice, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `refit-btn ${idx === 0 ? 'selected' : ''}`;
+        btn.innerHTML = `<strong>${choice.label}</strong>${choice.effect}`;
+        btn.addEventListener('click', () => {
+          this.el.refitOptions.querySelectorAll('.refit-btn').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          if (onSelectRefit) onSelectRefit(choice.id);
+        });
+        this.el.refitOptions.appendChild(btn);
+      });
+    } else if (this.el.refitRow) {
+      this.el.refitRow.classList.add('hidden');
+    }
+
     this.el.modal.classList.remove('hidden');
   }
 
