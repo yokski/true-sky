@@ -2,6 +2,112 @@ import * as THREE from 'three';
 import { BIOME_PALETTES } from './config.js';
 import { buildSurveyShip, buildSurfaceRover } from './shipBuilder.js';
 
+function createNebulaSkybox(primaryHex, secondaryHex) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Deep Prussian-to-indigo cosmic gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, 512);
+  bg.addColorStop(0, '#040818');
+  bg.addColorStop(0.45, '#0b1430');
+  bg.addColorStop(0.65, '#13163a');
+  bg.addColorStop(1, '#050916');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Swirling cosmic dust clouds (Milky Way + vibrant nebula wisps)
+  const c1 = new THREE.Color(primaryHex);
+  const c2 = new THREE.Color(secondaryHex);
+  const clouds = [
+    [220, 210, 260, c1, 0.32],
+    [540, 270, 310, c2, 0.28],
+    [790, 180, 250, new THREE.Color(0x5b3fd6), 0.3],
+    [410, 160, 220, new THREE.Color(0x1fb8c9), 0.22],
+    [880, 320, 240, c1, 0.25],
+  ];
+  for (const [x, y, r, col, a] of clouds) {
+    const g = ctx.createRadialGradient(x, y, 10, x, y, r);
+    const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+    g.addColorStop(0, `rgba(${rgb},${a})`);
+    g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Crisp pinpoint starfield baked into skybox
+  let s = 4219;
+  const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < 900; i++) {
+    const x = rand() * 1024;
+    const y = rand() * 512;
+    const sz = rand() < 0.08 ? 2.2 : 1.0 + rand() * 0.8;
+    ctx.fillStyle = i % 7 === 0 ? '#ffdfa8' : i % 5 === 0 ? '#9be8ff' : '#ffffff';
+    ctx.globalAlpha = 0.45 + rand() * 0.55;
+    ctx.fillRect(x, y, sz, sz);
+  }
+  ctx.globalAlpha = 1;
+
+  const tex = new THREE.CanvasTexture(canvas);
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(420, 32, 20),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })
+  );
+}
+
+function createFresnelAtmosphere(radius, colorHex) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(radius * 1.12, 32, 24),
+    new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(colorHex) } },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float rim = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 2.6);
+          gl_FragColor = vec4(uColor, rim * 0.85);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide,
+      depthWrite: false,
+    })
+  );
+}
+
+function createRingTexture(colorHex) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 16;
+  const ctx = c.getContext('2d');
+  const col = new THREE.Color(colorHex);
+  const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+  for (let x = 0; x < 256; x++) {
+    const t = x / 255;
+    const band = Math.sin(t * 42) * 0.35 + Math.cos(t * 17) * 0.25 + 0.55;
+    const gap = (t > 0.52 && t < 0.59) ? 0.06 : 1.0;
+    const edge = Math.sin(t * Math.PI);
+    const alpha = Math.max(0, Math.min(0.85, band * gap * edge * 0.82));
+    ctx.fillStyle = `rgba(${rgb},${alpha})`;
+    ctx.fillRect(x, 0, 1, 16);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
 function createPlanetTexture(baseHex, accentHex, seed = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -186,10 +292,11 @@ export class WorldRenderer {
     this.planetMeshes = [];
     this.asteroids = [];
     this.pulsarJets = null;
-    this.scene.fog = new THREE.FogExp2(0x060a18, 0.0022);
-    this.scene.background = new THREE.Color(0x060a18);
+    this.scene.fog = new THREE.FogExp2(0x060b1c, 0.0014);
+    this.scene.background = new THREE.Color(0x060b1c);
 
-    this.spaceGroup.add(createStarfield(1600, 340));
+    this.spaceGroup.add(createNebulaSkybox(system.truePresent.nebulaColor, system.truePresent.starColor));
+    this.spaceGroup.add(createStarfield(1400, 320));
 
     // Vibrant nebula cloud sprites for rich cosmic atmosphere
     const nebulaColors = [system.truePresent.nebulaColor, system.truePresent.starColor, 0x2a1f66];
@@ -354,27 +461,25 @@ export class WorldRenderer {
       );
       pGroup.add(sphere);
 
-      // Atmospheric halo
-      const halo = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: createGlowSpriteTexture(p.accentColor),
-          blending: THREE.AdditiveBlending,
-          transparent: true,
-          opacity: 0.48,
-          depthWrite: false,
-        })
-      );
-      halo.scale.set(p.radius * 3.1, p.radius * 3.1, 1);
-      pGroup.add(halo);
+      // Custom GLSL Fresnel atmospheric rim glow
+      pGroup.add(createFresnelAtmosphere(p.radius, p.accentColor));
 
       if (p.hasRing) {
+        const ringGeo = new THREE.RingGeometry(p.radius * 1.38, p.radius * 2.35, 80);
+        const posAttr = ringGeo.attributes.position;
+        const uvAttr = ringGeo.attributes.uv;
+        for (let i = 0; i < posAttr.count; i++) {
+          const r = Math.hypot(posAttr.getX(i), posAttr.getY(i));
+          const u = (r - p.radius * 1.38) / (p.radius * (2.35 - 1.38));
+          uvAttr.setXY(i, u, 0.5);
+        }
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(p.radius * 1.38, p.radius * 2.25, 64),
+          ringGeo,
           new THREE.MeshBasicMaterial({
-            color: p.ringColor || 0xf6b94c,
+            map: createRingTexture(p.ringColor || 0xffca58),
             transparent: true,
-            opacity: 0.62,
             side: THREE.DoubleSide,
+            depthWrite: false,
           })
         );
         ring.rotation.x = Math.PI / 2.45;
@@ -454,46 +559,59 @@ export class WorldRenderer {
     this.scene.background = new THREE.Color(palette.skyTop);
     this.scene.fog = new THREE.FogExp2(palette.fog, 0.0095);
 
-    // Alien Sky Dome with horizon glow
+    // Alien Sky Dome with warm atmospheric twilight gradient + stars
     const skyCanvas = document.createElement('canvas');
-    skyCanvas.width = 64;
+    skyCanvas.width = 256;
     skyCanvas.height = 256;
     const sctx = skyCanvas.getContext('2d');
     const sgrad = sctx.createLinearGradient(0, 0, 0, 256);
-    sgrad.addColorStop(0, '#' + new THREE.Color(palette.skyTop).getHexString());
-    sgrad.addColorStop(0.55, '#' + new THREE.Color(palette.fog).getHexString());
-    sgrad.addColorStop(0.85, '#' + new THREE.Color(palette.skyHorizon).getHexString());
+    sgrad.addColorStop(0, '#091533');
+    sgrad.addColorStop(0.38, '#' + new THREE.Color(palette.fog).getHexString());
+    sgrad.addColorStop(0.72, '#' + new THREE.Color(palette.skyHorizon).getHexString());
+    sgrad.addColorStop(0.88, '#ff9f6b');
     sgrad.addColorStop(1, '#' + new THREE.Color(palette.groundA).getHexString());
     sctx.fillStyle = sgrad;
-    sctx.fillRect(0, 0, 64, 256);
+    sctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 120; i++) {
+      sctx.fillStyle = `rgba(255,255,255,${0.35 + (i % 5) * 0.12})`;
+      sctx.fillRect((i * 73) % 256, (i * 37) % 115, 1.5, 1.5);
+    }
 
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(280, 24, 16),
+      new THREE.SphereGeometry(280, 28, 18),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCanvas), side: THREE.BackSide, fog: false })
     );
     this.surfaceGroup.add(skyDome);
 
-    // Towering Ringed Planet + Star looming on the alien horizon!
+    // Towering Ringed Planet + Fresnel Atmosphere looming on the alien horizon!
     const skyPlanet = new THREE.Group();
-    skyPlanet.position.set(28, 44, -120);
+    skyPlanet.position.set(24, 42, -118);
     const skySphere = new THREE.Mesh(
-      new THREE.SphereGeometry(24, 28, 20),
+      new THREE.SphereGeometry(24, 32, 24),
       new THREE.MeshStandardMaterial({
         map: createPlanetTexture(planet.accentColor, system.truePresent.nebulaColor, 9),
-        roughness: 0.7,
+        roughness: 0.65,
         fog: false,
       })
     );
     skyPlanet.add(skySphere);
+    skyPlanet.add(createFresnelAtmosphere(24, 0x6be8ff));
 
+    const skyRingGeo = new THREE.RingGeometry(31, 52, 80);
+    const spPos = skyRingGeo.attributes.position;
+    const spUv = skyRingGeo.attributes.uv;
+    for (let i = 0; i < spPos.count; i++) {
+      const r = Math.hypot(spPos.getX(i), spPos.getY(i));
+      spUv.setXY(i, (r - 31) / 21, 0.5);
+    }
     const skyRing = new THREE.Mesh(
-      new THREE.RingGeometry(31, 48, 64),
+      skyRingGeo,
       new THREE.MeshBasicMaterial({
-        color: 0xf6b94c,
+        map: createRingTexture(0xffca58),
         transparent: true,
-        opacity: 0.65,
         side: THREE.DoubleSide,
         fog: false,
+        depthWrite: false,
       })
     );
     skyRing.rotation.x = Math.PI / 2.5;

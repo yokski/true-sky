@@ -290,45 +290,39 @@ function setupDeterministicShot(shot) {
     state.upgrades.add('rad_shield');
     enterSpaceSystem(catalog[0]);
 
-    // Position ship heroically from 3/4 rear-top angle so golden solar sails, cockpit, plumes & ringed planet shine
-    world.ship.position.set(14, 5.2, 34);
-    world.ship.rotation.set(-0.06, -0.58, 0.24, 'YXZ');
-    world.ship.userData.plumes.forEach((p) => p.scale.set(1.15, 1.15, 1.55));
+    // Position starfighter heroically from rear-3/4 chase angle so delta wings, plumes, pulsar & ringed planet shine
+    world.ship.position.set(16, 4.8, 34);
+    world.ship.rotation.set(-0.05, -0.52, 0.22, 'YXZ');
+    world.ship.userData.plumes.forEach((p) => p.scale.set(1.25, 1.25, 1.65));
     for (let i = 20; i >= 0; i--) {
-      world.updateDriftTrail(new THREE.Vector3(14 + i * 0.85, 5.2 - i * 0.12, 34 + i * 1.15));
+      world.updateDriftTrail(new THREE.Vector3(16 + i * 0.8, 4.8 - i * 0.1, 34 + i * 1.15));
     }
 
     // Active visible Chrono-Lidar equatorial pulse ring + subtle Earth Archive ghost
     world.scanWave.position.copy(world.ship.position);
-    world.scanWave.scale.setScalar(18);
-    world.scanWave.material.opacity = 0.82;
-    if (world.archiveGhost) world.archiveGhost.material.opacity = 0.28;
+    world.scanWave.scale.setScalar(19);
+    world.scanWave.material.opacity = 0.78;
+    if (world.archiveGhost) world.archiveGhost.material.opacity = 0.22;
 
-    world.camera.position.set(22, 11.8, 46.5);
-    world.camera.lookAt(12, 2.2, 6);
+    world.camera.position.set(24.5, 10.6, 47.5);
+    world.camera.lookAt(11, 2.2, 4);
 
     state.log = [
       {
-        title: 'VERIFIED: BETELGEUSE-IX',
+        title: 'BETELGEUSE-IX VERIFIED',
         delta: '+0.16 K',
-        detail: 'Earth archive (640 yr lag) said Red Supergiant — confirmed Magnetar Pulsar & Shattered Ring.',
+        detail: '640 yr lag ➔ Magnetar Pulsar',
         kind: 'drift',
       },
       {
-        title: 'PLANET LOCK: CINDER-IV',
+        title: 'CINDER-IV LOCKED',
         delta: 'LANDABLE',
-        detail: 'Supernova-heated obsidian world with ring debris. Press [L] to deploy surface rover.',
-        kind: '',
-      },
-      {
-        title: 'VERIFIED: PROXIMA-ARC',
-        delta: '+0.08 K',
-        detail: 'Young 42 yr light matched; harvested +38 fuel on glacial moon Nivalis-II.',
+        detail: 'Press [L] to deploy rover',
         kind: '',
       },
     ];
     hud.renderLog(state.log);
-    hud.renderState(state, catalog, 'CINDER-IV IN RANGE — PRESS [L] TO LAND · [SPACE] CHRONO-SCAN');
+    hud.renderState(state, catalog, 'CINDER-IV  ·  PRESS [L] TO LAND');
   } else if (shot === 'surface') {
     state.fuel = 74;
     state.hull = 92;

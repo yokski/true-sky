@@ -86,7 +86,7 @@ export class HudController {
 
   renderLog(entries) {
     this.el.discoveryLog.innerHTML = '';
-    for (const item of entries.slice(0, 8)) {
+    for (const item of entries.slice(0, 3)) {
       const div = document.createElement('div');
       div.className = `log-item ${item.kind || ''}`;
       div.innerHTML = `

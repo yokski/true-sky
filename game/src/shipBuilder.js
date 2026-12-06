@@ -1,144 +1,177 @@
 import * as THREE from 'three';
 
+function createEngineGlowTexture(hex) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const col = new THREE.Color(hex);
+  const r = Math.round(col.r * 255);
+  const g = Math.round(col.g * 255);
+  const b = Math.round(col.b * 255);
+  const gr = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.28, `rgba(${r},${g},${b},0.85)`);
+  gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
 /**
- * Builds the player's retro-astronautic FTL Survey Vessel (Helios-IV)
- * with unmistakable twin-boom solar-sail wings, cockpit canopy,
- * twin glowing engine nacelles, and animated plasma thruster plumes.
+ * Builds the sleek, sculpted delta-wing FTL Survey Starfighter (Helios-IV)
+ * with layered ceramic-white & coral-gold armor plates, glowing cyan cockpit,
+ * swept winglets, and volumetric plasma afterburners.
  */
 export function buildSurveyShip() {
   const ship = new THREE.Group();
 
   const hullMat = new THREE.MeshStandardMaterial({
-    color: 0xe8e4d8,
-    metalness: 0.45,
-    roughness: 0.32,
+    color: 0xf2f4f8,
+    metalness: 0.35,
+    roughness: 0.25,
   });
-  const trimMat = new THREE.MeshStandardMaterial({
-    color: 0xd98a32,
-    metalness: 0.6,
-    roughness: 0.28,
+  const coralMat = new THREE.MeshStandardMaterial({
+    color: 0xff6b57,
+    metalness: 0.4,
+    roughness: 0.3,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xffca58,
+    metalness: 0.72,
+    roughness: 0.22,
   });
   const darkMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
-    metalness: 0.7,
-    roughness: 0.35,
+    color: 0x1a2438,
+    metalness: 0.75,
+    roughness: 0.3,
   });
   const canopyMat = new THREE.MeshStandardMaterial({
-    color: 0x4de8d4,
-    emissive: 0x1aa89c,
-    emissiveIntensity: 0.65,
-    metalness: 0.9,
-    roughness: 0.1,
-  });
-  const sailMat = new THREE.MeshStandardMaterial({
-    color: 0xf6b94c,
-    emissive: 0x7c480a,
-    emissiveIntensity: 0.35,
-    metalness: 0.75,
-    roughness: 0.2,
-    side: THREE.DoubleSide,
+    color: 0x3ef2d8,
+    emissive: 0x18c4b0,
+    emissiveIntensity: 0.85,
+    metalness: 0.95,
+    roughness: 0.08,
   });
 
-  // Main sleek fuselage pointing along -Z
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.8, 8), hullMat);
+  // Sculpted tapered needle nose (-Z forward)
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.6, 6), hullMat);
   nose.rotation.x = -Math.PI / 2;
-  nose.position.z = -2.2;
+  nose.scale.set(1.15, 1, 0.58);
+  nose.position.set(0, 0, -2.5);
   ship.add(nose);
 
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 3.2, 8), hullMat);
-  body.rotation.x = Math.PI / 2;
-  body.position.z = 0.2;
-  ship.add(body);
+  // Mid fuselage spine
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.68, 3.0), hullMat);
+  spine.position.set(0, 0.05, 0.2);
+  ship.add(spine);
 
-  // Brass telemetry collar
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.42, 12), trimMat);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.z = -0.35;
-  ship.add(collar);
+  // Racing coral dorsal stripe
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 3.4), coralMat);
+  stripe.position.set(0, 0.42, -0.2);
+  ship.add(stripe);
 
-  // Cockpit canopy
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 10), canopyMat);
-  canopy.scale.set(0.95, 0.55, 1.55);
-  canopy.position.set(0, 0.62, -0.85);
+  // Sleek bubble cockpit canopy
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), canopyMat);
+  canopy.scale.set(0.88, 0.52, 1.85);
+  canopy.position.set(0, 0.48, -0.75);
   ship.add(canopy);
 
-  // Forward Chrono-Lidar twin sensor prongs
+  // Swept delta wings (extruded clean wing profile)
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, -1.2);
+  wingShape.lineTo(3.6, 1.1);
+  wingShape.lineTo(3.4, 1.75);
+  wingShape.lineTo(0, 1.4);
+  wingShape.closePath();
+
+  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+  wingGeo.rotateX(Math.PI / 2);
+
   for (const side of [-1, 1]) {
-    const prong = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 1.9), trimMat);
-    prong.position.set(side * 0.55, -0.08, -2.55);
-    ship.add(prong);
+    const wing = new THREE.Mesh(wingGeo, hullMat);
+    wing.scale.x = side;
+    wing.position.set(side * 0.6, 0.02, 0.35);
+    wing.rotation.z = side * -0.08;
+    ship.add(wing);
 
-    const tip = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0x5effec })
-    );
-    tip.position.set(side * 0.55, -0.08, -3.55);
-    ship.add(tip);
-  }
+    // Gold wing accent panel
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.06, 0.65), goldMat);
+    panel.position.set(side * 2.05, 0.02, 0.72);
+    panel.rotation.y = side * -0.42;
+    panel.rotation.z = side * -0.08;
+    ship.add(panel);
 
-  // Swept wing spars + golden solar-sail collector panels
-  for (const side of [-1, 1]) {
-    const spar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.55), darkMat);
-    spar.position.set(side * 2.1, -0.05, 0.45);
-    spar.rotation.z = side * -0.14;
-    spar.rotation.y = side * -0.22;
-    ship.add(spar);
-
-    const sail = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.05, 1.25), sailMat);
-    sail.position.set(side * 2.25, -0.06, 0.55);
-    sail.rotation.z = side * -0.14;
-    sail.rotation.y = side * -0.22;
-    ship.add(sail);
-
-    // Wingtip stabilizer fin
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 1.3), trimMat);
-    fin.position.set(side * 3.65, 0.15, 0.72);
+    // Angled vertical wingtip fin
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 1.45), coralMat);
+    fin.position.set(side * 4.05, 0.36, 1.55);
+    fin.rotation.z = side * -0.25;
     ship.add(fin);
+
+    // Wingtip nav strobe
+    const strobe = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createEngineGlowTexture(side === 1 ? 0x3ef2d8 : 0xff6b57),
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+      })
+    );
+    strobe.position.set(side * 4.18, 0.92, 1.55);
+    strobe.scale.set(1.4, 1.4, 1);
+    ship.add(strobe);
   }
 
-  // Twin rear plasma engine nacelles + dynamic plumes
+  // Twin rear plasma nacelles + layered glowing plumes + bloom halo
   const plumes = [];
-  const plumeMat = new THREE.MeshBasicMaterial({
-    color: 0xffa63d,
+  const outerPlumeMat = new THREE.MeshBasicMaterial({
+    color: 0x3ef2d8,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
   });
-  const corePlumeMat = new THREE.MeshBasicMaterial({
-    color: 0x7afff0,
+  const innerPlumeMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
     transparent: true,
     opacity: 0.95,
   });
+  const glowTex = createEngineGlowTexture(0x3ef2d8);
 
   for (const side of [-1, 1]) {
-    const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 1.6, 10), darkMat);
-    nacelle.rotation.x = Math.PI / 2;
-    nacelle.position.set(side * 0.85, -0.05, 1.75);
-    ship.add(nacelle);
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 1.7, 12), darkMat);
+    pod.rotation.x = Math.PI / 2;
+    pod.position.set(side * 0.82, -0.02, 1.55);
+    ship.add(pod);
 
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 16), trimMat);
-    ring.position.set(side * 0.85, -0.05, 2.52);
-    ship.add(ring);
+    const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 8, 16), goldMat);
+    nozzle.position.set(side * 0.82, -0.02, 2.4);
+    ship.add(nozzle);
 
     const plumeGroup = new THREE.Group();
-    plumeGroup.position.set(side * 0.85, -0.05, 2.6);
+    plumeGroup.position.set(side * 0.82, -0.02, 2.45);
 
-    const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 2.6, 10), plumeMat);
-    outerCone.rotation.x = Math.PI / 2;
-    outerCone.position.z = 1.3;
-    plumeGroup.add(outerCone);
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.36, 3.2, 12), outerPlumeMat);
+    outer.rotation.x = Math.PI / 2;
+    outer.position.z = 1.6;
+    plumeGroup.add(outer);
 
-    const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.7, 8), corePlumeMat);
-    innerCone.rotation.x = Math.PI / 2;
-    innerCone.position.z = 0.85;
-    plumeGroup.add(innerCone);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.9, 10), innerPlumeMat);
+    inner.rotation.x = Math.PI / 2;
+    inner.position.z = 0.95;
+    plumeGroup.add(inner);
+
+    const flare = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.9 })
+    );
+    flare.scale.set(2.8, 2.8, 1);
+    flare.position.z = 0.2;
+    plumeGroup.add(flare);
 
     ship.add(plumeGroup);
     plumes.push(plumeGroup);
   }
 
-  // Engine point light for dramatic rim glow
-  const engineLight = new THREE.PointLight(0xff9f43, 3.2, 22);
-  engineLight.position.set(0, 0.2, 3.5);
+  const engineLight = new THREE.PointLight(0x3ef2d8, 4.0, 26);
+  engineLight.position.set(0, 0.4, 3.6);
   ship.add(engineLight);
 
   ship.userData = { plumes, engineLight };
@@ -146,62 +179,85 @@ export function buildSurveyShip() {
 }
 
 /**
- * Builds the 6-wheel Planetary Surface Survey Rover with
- * articulated Chrono-Lidar dish mast and forward headlights.
+ * Builds a sleek 6-wheel Nomad Exocraft Rover with suspension struts,
+ * glowing teal visor dome, coral-gold roll bars, and scanning mast.
  */
 export function buildSurfaceRover() {
   const rover = new THREE.Group();
 
-  const chassisMat = new THREE.MeshStandardMaterial({
-    color: 0xf0ebe0,
-    metalness: 0.4,
-    roughness: 0.35,
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf2f4f8, metalness: 0.35, roughness: 0.28 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6b57, metalness: 0.45, roughness: 0.28 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x161f32, metalness: 0.6, roughness: 0.45 });
+  const visorMat = new THREE.MeshStandardMaterial({
+    color: 0x3ef2d8,
+    emissive: 0x1fd1bc,
+    emissiveIntensity: 0.8,
+    metalness: 0.9,
+    roughness: 0.1,
   });
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xf6b94c,
-    metalness: 0.65,
-    roughness: 0.25,
-  });
-  const wheelMat = new THREE.MeshStandardMaterial({
-    color: 0x1b2436,
-    metalness: 0.3,
-    roughness: 0.8,
-  });
-  const glowMat = new THREE.MeshBasicMaterial({ color: 0x45ffd8 });
 
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.75, 3.2), chassisMat);
-  chassis.position.y = 0.85;
-  rover.add(chassis);
+  // Tapered buggy chassis
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 3.3), bodyMat);
+  hull.position.y = 0.92;
+  rover.add(hull);
 
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.65, 1.45), goldMat);
-  cabin.position.set(0, 1.42, -0.35);
-  rover.add(cabin);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 1.2), coralMat);
+  hood.position.set(0, 1.28, -0.75);
+  rover.add(hood);
 
-  // Scanner mast & rotating dish
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.3, 8), chassisMat);
-  mast.position.set(0, 1.9, 0.85);
+  // Curved glass cockpit dome
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.78, 16, 12), visorMat);
+  dome.scale.set(1.0, 0.68, 1.25);
+  dome.position.set(0, 1.45, 0.15);
+  rover.add(dome);
+
+  // Rear scanner mast + glowing rotating dish
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.35, 8), darkMat);
+  mast.position.set(0.45, 1.85, 1.15);
   rover.add(mast);
 
-  const dish = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.32, 12, 1, true), glowMat);
-  dish.rotation.x = Math.PI / 2.4;
-  dish.position.set(0, 2.55, 0.85);
+  const dish = new THREE.Mesh(
+    new THREE.TorusGeometry(0.38, 0.07, 8, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffca58 })
+  );
+  dish.position.set(0.45, 2.55, 1.15);
   rover.add(dish);
 
-  // 6 rugged wheels
-  const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.38, 12);
-  wheelGeo.rotateZ(Math.PI / 2);
+  // 6 oversized rugged exocraft wheels with gold hubcaps + suspension arms
+  const tireGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.42, 16);
+  tireGeo.rotateZ(Math.PI / 2);
+  const hubGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.45, 10);
+  hubGeo.rotateZ(Math.PI / 2);
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0xffca58, metalness: 0.7, roughness: 0.25 });
+
   for (const side of [-1, 1]) {
-    for (const z of [-1.15, 0, 1.15]) {
-      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-      wheel.position.set(side * 1.25, 0.48, z);
-      rover.add(wheel);
+    for (const z of [-1.2, 0, 1.2]) {
+      const tire = new THREE.Mesh(tireGeo, darkMat);
+      tire.position.set(side * 1.32, 0.52, z);
+      rover.add(tire);
+
+      const hub = new THREE.Mesh(hubGeo, hubMat);
+      hub.position.set(side * 1.32, 0.52, z);
+      rover.add(hub);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.16), darkMat);
+      arm.position.set(side * 1.0, 0.72, z);
+      rover.add(arm);
     }
   }
 
-  // Forward rover headlight
-  const beam = new THREE.PointLight(0x7afff0, 2.5, 24);
-  beam.position.set(0, 1.4, -2.2);
-  rover.add(beam);
+  // Dual tail lights & headlight glow
+  const tailGlow = createEngineGlowTexture(0xff6b57);
+  for (const side of [-1, 1]) {
+    const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: tailGlow, blending: THREE.AdditiveBlending }));
+    t.position.set(side * 0.65, 1.05, 1.72);
+    t.scale.set(1.2, 1.2, 1);
+    rover.add(t);
+  }
+
+  const headLight = new THREE.PointLight(0x3ef2d8, 3.2, 26);
+  headLight.position.set(0, 1.5, -2.6);
+  rover.add(headLight);
 
   rover.userData = { dish };
   return rover;
